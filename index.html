@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JeyMed - Catálogo Virtual</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        /* Personalización de colores claros y detalles del logo */
+        :root {
+            --bg-main: #f4f6f8;      /* Fondo general gris muy claro */
+            --bg-card: #ffffff;      /* Tarjetas blancas */
+            --bg-hover: #f8fafc;     /* Color al pasar el cursor */
+            
+            /* Color de Acento */
+            --accent: #5ba6a9;       /* Azul corporativo */
+            --accent-hover: #338a8e; /* Azul oscuro para hover */
+            
+            --text-main: #1e293b;    /* Texto principal oscuro */
+            --text-muted: #64748b;   /* Texto secundario gris */
+            --border-color: #e2e8f0; /* Bordes suaves */
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow: hidden; 
+        }
+
+        /* --- ESTILOS SPLASH Y LOGIN --- */
+        #pre-login-splash {
+            position: fixed; inset: 0; z-index: 9999;
+            /* Fondo actualizado según tu solicitud */
+            background-color: var(--accent-hover); 
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease-out;
+        }
+
+        @keyframes zoomInLogo {
+            from { transform: scale(0.85); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .splash-logo {
+            max-height: 140px;
+            width: auto;
+            object-fit: contain;
+            animation: zoomInLogo 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));
+        }
+        
+        /* Color blanco para que la capa del SVG resalte sobre el fondo oscuro */
+        .text-jeymed {
+            color: #ffffff;
+        }
+
+        #login-overlay {
+            position: fixed; inset: 0; z-index: 9998;
+            background-color: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        #login-overlay.show {
+            opacity: 1; pointer-events: auto;
+        }
+        .login-card {
+            background: white; width: 100%; max-width: 420px;
+            border-radius: 1.5rem; overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            transform: scale(0.95); transition: transform 0.4s ease;
+        }
+        #login-overlay.show .login-card { transform: scale(1); }
+        
+        .input-icon-wrapper { position: relative; }
+        .input-icon-wrapper i { position: absolute; left: 1.2rem; top: 50%; transform: translateY(-50%); font-size: 1.2rem; }
+        .input-icon-wrapper input { padding-left: 3rem; border-radius: 1rem; }
+        .btn-login { border-radius: 1rem; font-weight: 800; letter-spacing: 0.5px; }
+
+        /* Sidebar */
+        .sidebar {
+            background-color: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            width: 260px;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .category-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            text-align: left;
+            width: 100%;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .category-btn:hover {
+            background-color: var(--bg-hover);
+            color: var(--accent);
+        }
+
+        .category-btn.active {
+            background-color: rgba(0, 91, 159, 0.08); 
+            color: var(--accent);
+            border: 1px solid rgba(0, 91, 159, 0.2);
+            font-weight: 600;
+        }
+
+        /* Header */
+        .top-header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 10;
+        }
+
+        /* Tarjetas de Producto */
+        .product-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .product-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        .product-img-container {
+            position: relative;
+            aspect-ratio: 4/3;
+            background-color: var(--bg-hover);
+            overflow: hidden;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .product-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .product-card:hover .product-img {
+            transform: scale(1.05);
+        }
+
+        .badge-code {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.95);
+            color: var(--text-main);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-family: monospace;
+            border: 1px solid var(--border-color);
+        }
+
+        .product-body {
+            padding: 15px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Utilidades */
+        .whatsapp-pill {
+            background-color: #dcfce7;
+            border: 1px solid #86efac;
+            color: #166534;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .whatsapp-pill:hover {
+            color: #14532d;
+            background-color: #bbf7d0;
+        }
+
+        .btn-primary-custom {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+        .btn-primary-custom:hover {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+            color: white;
+        }
+
+        .text-primary-custom {
+            color: var(--accent) !important;
+        }
+
+        .cursor-pointer { cursor: pointer; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .main-content {
+            background: var(--bg-main);
+            overflow-y: auto;
+            height: calc(100vh - 73px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="pre-login-splash">
+        <div id="splash-mask-container" style="width: 100%;">
+            <svg class="zoom-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                    <mask id="textMask">
+                        <rect width="100%" height="100%" fill="white" />
+                        <text x="50%" y="50%" dy=".35em" text-anchor="middle" font-size="150" font-weight="900" font-family="system-ui, sans-serif" fill="black">JEYMED</text>
+                    </mask>
+                </defs>
+                <rect width="100%" height="100%" fill="currentColor" mask="url(#textMask)" class="text-jeymed" />
+            </svg>
+        </div>
+    </div>
+
+    <div id="login-overlay">
+        <div class="login-card">
+            <div class="p-5 text-white text-center position-relative" style="background-color: var(--accent);">
+                
+                <div class="d-flex justify-content-center mb-3 mt-2">
+                    <div class="bg-white rounded-4 p-2 shadow-sm d-inline-block">
+                        <img src="./src/logo.png" alt="Logo JeyMed" class="img-fluid" style="max-height: 65px; width: auto; object-fit: contain;">
+                    </div>
+                </div>
+                
+                <h2 class="fs-3 fw-bolder mb-1">Acceso Staff</h2>
+                <p class="text-white-50 small mb-0 fw-medium">Panel Administrativo JeyMed</p>
+            </div>
+            <form id="login-form" class="p-4 p-sm-5">
+                <div class="mb-4">
+                    <label class="form-label text-secondary small fw-bold text-uppercase tracking-widest ms-1">Usuario ID</label>
+                    <div class="input-icon-wrapper">
+                        <i class="bi bi-person text-secondary"></i>
+                        <input type="text" id="login-user" required class="form-control form-control-lg bg-light border-0" placeholder="Ej: admin">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label text-secondary small fw-bold text-uppercase tracking-widest ms-1">Contraseña</label>
+                    <div class="input-icon-wrapper">
+                        <i class="bi bi-key text-secondary"></i>
+                        <input type="password" id="login-pass" required class="form-control form-control-lg bg-light border-0" placeholder="••••••••">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary-custom btn-login btn-lg w-100 mt-2 py-3">
+                    Entrar al Sistema <i class="bi bi-arrow-right-short ms-1"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-container" class="d-flex h-100 d-none">
+
+        <aside class="sidebar d-none d-md-flex flex-column p-3">
+            <div class="d-flex align-items-center justify-content-between mb-4 mt-2">
+                <img src="./src/logo.png" alt="Logo JeyMed" class="img-fluid" style="max-height: 55px; width: auto; object-fit: contain;">
+                <span id="adminBadge" class="badge text-bg-primary ms-2 d-none" style="background-color: var(--accent) !important;">Admin</span>
+            </div>
+            <div id="categoryListDesktop" class="flex-grow-1 overflow-y-auto">
+                </div>
+        </aside>
+
+        <div class="offcanvas offcanvas-start bg-white" tabindex="-1" id="mobileSidebar" style="width: 260px;">
+            <div class="offcanvas-header border-bottom">
+                <img src="logo.png" alt="Logo JeyMed" class="img-fluid" style="max-height: 45px; width: auto; object-fit: contain;">
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <div id="categoryListMobile">
+                    </div>
+            </div>
+        </div>
+
+        <div class="flex-grow-1 d-flex flex-column w-100 h-100">
+            
+            <header class="top-header p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center flex-grow-1 flex-md-grow-0">
+                    <button class="btn btn-link text-secondary p-0 me-3 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+                        <i class="bi bi-list fs-3 text-dark"></i>
+                    </button>
+                    
+                    <div class="input-group" style="max-width: 300px;">
+                        <span class="input-group-text bg-white border-light-subtle text-secondary"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchInput" class="form-control bg-white text-dark border-light-subtle shadow-none" placeholder="Buscar productos...">
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 justify-content-center">
+                    <a href="https://wa.me/50254110303" target="_blank" class="whatsapp-pill">🇬🇹 +(502) 5411-0303</a>
+                    <a href="https://wa.me/50379583442" target="_blank" class="whatsapp-pill d-none d-sm-inline-block">🇸🇻 +(503) 7958-3442</a>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div id="adminControls" class="d-none d-flex gap-2 align-items-center">
+                        <button onclick="copyClientLink()" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2" id="copyBtn">
+                            <i class="bi bi-link-45deg"></i> <span class="d-none d-lg-inline">Link Cliente</span>
+                        </button>
+                        <button onclick="openProductModal()" class="btn btn-primary-custom btn-sm d-flex align-items-center gap-2">
+                            <i class="bi bi-plus-lg"></i> <span class="d-none d-sm-inline">Nuevo</span>
+                        </button>
+                    </div>
+
+                    <div id="clientControls" class="d-none d-flex gap-2 align-items-center">
+                        <button class="btn btn-primary-custom d-flex align-items-center gap-2 position-relative" data-bs-toggle="modal" data-bs-target="#cartModal">
+                            <i class="bi bi-cart3"></i>
+                            <span class="d-none d-sm-inline">Mi Cotización</span>
+                            <span id="cartBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">
+                                0
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <main class="main-content p-4">
+                <div class="mb-4">
+                    <h2 id="activeCategoryTitle" class="fw-bold text-dark mb-1">Todos</h2>
+                    <p class="text-secondary small m-0"><span id="productCount">0</span> productos encontrados</p>
+                </div>
+
+                <div id="productGrid" class="row g-4">
+                    </div>
+                
+                <div id="emptyState" class="d-none text-center py-5 text-secondary">
+                    <i class="bi bi-box-seam fs-1 mb-3 opacity-50"></i>
+                    <p>No se encontraron productos.</p>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal fade" id="productModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-white border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold text-dark" id="productModalTitle"><i class="bi bi-box me-2 text-primary-custom"></i> Agregar Producto</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="productForm">
+                        <input type="hidden" id="productId">
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label text-secondary small">Nombre del Producto *</label>
+                                    <input type="text" class="form-control bg-white text-dark border-light-subtle" id="productName" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label text-secondary small">Código / SKU</label>
+                                    <input type="text" class="form-control bg-white text-dark border-light-subtle" id="productCode">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label text-secondary small">Precio (Q) *</label>
+                                    <input type="number" step="0.01" class="form-control bg-white text-dark border-light-subtle" id="productPrice" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label text-secondary small">Categoría *</label>
+                                    <select class="form-select bg-white text-dark border-light-subtle" id="productCategory">
+                                        </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label text-secondary small">Imagen del Producto</label>
+                                    
+                                    <input type="file" class="form-control bg-white text-dark border-light-subtle mb-2" id="productImageFile" accept="image/*">
+                                    
+                                    <div class="text-center text-muted small mb-2">- Ó pega un enlace (URL) -</div>
+                                    
+                                    <input type="url" class="form-control bg-white text-dark border-light-subtle mb-2" id="productImage" placeholder="https://...">
+                                    
+                                    <input type="hidden" id="productImageBase64">
+
+                                    <div class="border border-light-subtle rounded d-flex align-items-center justify-content-center overflow-hidden bg-light" style="height: 120px;">
+                                        <img id="imagePreview" src="" style="max-height: 100%; max-width: 100%; display: none;" onerror="this.style.display='none'">
+                                        <span id="imagePreviewText" class="text-secondary small">Vista previa</span>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label text-secondary small">Descripción / Notas</label>
+                                    <textarea class="form-control bg-white text-dark border-light-subtle" id="productDesc" rows="3"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top d-flex justify-content-between">
+                    <button type="button" id="btnDeleteProduct" class="btn btn-outline-danger d-none" onclick="deleteProduct()"><i class="bi bi-trash"></i> Eliminar</button>
+                    <div class="ms-auto">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary-custom" onclick="saveProduct()">Guardar Producto</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content bg-white border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-cart3 me-2 text-primary-custom"></i> Mi Cotización</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0" id="cartBody">
+                    </div>
+                <div class="modal-footer border-top flex-column align-items-stretch bg-light">
+                    <button type="button" class="btn btn-success w-100 fw-bold d-flex justify-content-center align-items-center gap-2" onclick="sendWhatsAppOrder()">
+                        <i class="bi bi-whatsapp"></i> Solicitar por WhatsApp
+                    </button>
+                    <small class="text-center text-secondary w-100 mt-2">Enviarás un mensaje al (+502) 5411-0303</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // --- CATEGORÍAS ACTUALIZADAS DESDE EL EXCEL ---
+        const CATEGORIES = [
+            "Todos",
+            "Consumibles para Urología",
+            "Cirugia Laparoscopica",
+            "Consumibles para Cirugia Laparoscopica",
+            "Consumibles para Ginecología",
+            "Cirugia de Columna",
+            "Servicios",
+            "Otros"
+        ];
+
+        // --- DATOS INICIALES MAPADOS DESDE EL EXCEL ---
+        const rawProductsData = [
+            ["(10LT) CONCENTRADOR DE OXÍGENO", "Consumibles para Urología", 8000, ""],
+            ["(120w) LÁSER DE HOLMIO CON SET DE INSTRUMENTAL", "Consumibles para Urología", 990000, ""],
+            ["(150 LT) AUTOCLAVE CILÍNDRICO", "Consumibles para Urología", 55000, ""],
+            ["(180MM) LÁMPARA DE PEDESTAL", "Consumibles para Urología", 8300, ""],
+            ["(24LT) OLLA AUTOCLAVE", "Consumibles para Urología", 8000, ""],
+            ["(27”) UNIDA VIDEO ENDOSCÓPICO 4k", "Consumibles para Urología", 0, ""],
+            ["(32 kw) RAYOS X MÓVIL", "Consumibles para Urología", 280, ""],
+            ["(32”) Torre de Laparoscopía 4k", "Consumibles para Urología", 490000, ""],
+            ["(36cm LED) LÁMPARA CIELÍTICA", "Consumibles para Urología", 20000, ""],
+            ["(3mm) SET MINILAPAROSCOPÍA", "Consumibles para Urología", 19500, "Qué incluye:\n1 Potaagujas (3mm)\n3 Trocares (3mm)\n2  Grasper (3mm)\n1 Maryland (3mm)\n1 Aspirador (3mm)\n1 Hook (3mm)\n1 Pinza de agarre (3mm)\n1 Tijera (3mm)\n1 Baja nudos (3mm)\n1 Cable monopolar"],
+            ["(3mm) TROCAR ESPIRAL", "Consumibles para Urología", 2200, ""],
+            ["(40w) LÁSER DE TULIO", "Consumibles para Urología", 480000, "Qué incluye: \n* Láser de Tulio\n* Pedal doble \n* 4 Fibras a elección \n* Cable de poder \n* Caja de translado"],
+            ["(5mm) TIRABUZÓN (TIRAMIOMAS)", "Consumibles para Urología", 0, ""],
+            ["(6FR 26CM) CATETER URETERAL DOBLE J ", "Consumibles para Urología", 300, ""],
+            ["(FHD 27) Unidad Modular Videoendoscopica ", "Consumibles para Urología", 190000, ""],
+            ["Adaptador para Ureterocopio Descartables Procesador Seeshen", "Consumibles para Urología", 1000, "Adaptador para ureteroscopios flexibles, marca Seeshen"],
+            ["AMBU ADUTO", "Consumibles para Urología", 350, ""],
+            ["AMBU PEDIÁTRICO", "Consumibles para Urología", 350, ""],
+            ["APLICADOR BULLDOG", "Consumibles para Urología", 3500, ""],
+            ["ASAS DE CORTE - XL", "", 1500, "Se utilizan con el bipolar."],
+            ["ASAS DE CORTE - XS", "", 1500, "Se utilizan con el bipolar."],
+            ["ASPIRADOR DE FLEMAS PORTÁTIL", "Consumibles para Urología", 1300, ""],
+            ["AUTOCLAVE DE 75 LT", "Consumibles para Urología", 25000, ""],
+            ["Bajanudos Laparoscopico", "Cirugia Laparoscopica", 500, ""],
+            ["BANCO GIRATORIO", "Consumibles para Urología", 560, ""],
+            ["Bandeja de Traslado de Instrumental", "Cirugia Laparoscopica", 2080, ""],
+            ["BOMBA DE PERFUSION", "Consumibles para Urología", 4600, ""],
+            ["CABEZAL DE CÁMARA", "Consumibles para Urología", 10000, ""],
+            ["Cabinete", "Consumibles para Urología", 1000, ""],
+            ["Cable Monopolar", "Consumibles para Cirugia Laparoscopica", 400, ""],
+            ["Cable Monopolar 4*2800 mm, Diámetro 8mm", "Consumibles para Cirugia Laparoscopica", 380, ""],
+            ["Cable Monopolar, 4*2800 mm diámetro 4mm", "Consumibles para Cirugia Laparoscopica", 380, ""],
+            ["Caja de clips de titanio 10mm", "Cirugia Laparoscopica", 700, ""],
+            ["Caja de Clips de Titanio Tamaño S", "Consumibles para Cirugia Laparoscopica", 600, ""],
+            ["Caja de Clips Hemolock", "Consumibles para Cirugia Laparoscopica", 2200, ""],
+            ["CAMA GINECOLÓGICA DE PARTO", "Consumibles para Urología", 30000, ""],
+            ["CAMA PARA INTENSIVO", "Consumibles para Urología", 31000, ""],
+            ["CAMA PEDIÁTRICA", "Consumibles para Urología", 6500, ""],
+            ["CÁMARA REACONDICIONADA", "", 3000, ""],
+            ["CAMILLA DE AMBULANCIA", "Consumibles para Urología", 5000, ""],
+            ["CAMILLA DE TRANSLADO", "Consumibles para Urología", 5800, ""],
+            ["Camilla Electrica Ginecologica", "Consumibles para Ginecología", 40000, ""],
+            ["CARRO DE EXPEDIENTES", "Consumibles para Urología", 3950, ""],
+            ["CARRO DE MEDICAMENTOS", "Consumibles para Urología", 5600, ""],
+            ["CARRO DE TRANSLADO DE MONITOR", "Consumibles para Urología", 0, ""],
+            ["CARRO PORTAPAPELETAS", "Consumibles para Urología", 4800, ""],
+            ["Catéter con guía (6Fr)", "", 200, ""],
+            ["CATETER DOBBLE J SIN GUIA OP", "Consumibles para Urología", 300, ""],
+            ["CATÉTER DOBLE J SIN GUÍA - 5.0Fr", "", 300, ""],
+            ["CATÉTER DOBLE J SIN GUÍA - 7Fr", "", 300, ""],
+            ["CATÉTER DOBLE J SIN GUÍA - 6Fr", "", 300, ""],
+            ["CATÉTER DOBLE J SIN GUÍA - 4.7Fr", "", 300, ""],
+            ["CATETER DOBLE J SIN GUIA-OPEN END", "Consumibles para Urología", 300, ""],
+            ["Clipadora de 5mm", "Cirugia Laparoscopica", 1775, ""],
+            ["COLCHÓN ANTIESCARAS", "Consumibles para Urología", 760, ""],
+            ["Cubeta con Rodos ", "Consumibles para Urología", 1000, ""],
+            ["CUBETA DE RODOS", "Consumibles para Urología", 540, ""],
+            ["CUCHILLA PARA MORCELADOR", "Consumibles para Urología", 5000, "Que incluye:\n1. Cuchilla interna\n2. Funda externa\n3. Cepillo de limpieza"],
+            ["CUNA DE ENCAMAMIENTO", "Consumibles para Urología", 2100, ""],
+            ["DISECTOR AVANZADO PARA CIRUGÍA ULTRASÓNICA", "Consumibles para Urología", 2500, ""],
+            ["DOPPLER", "Consumibles para Urología", 350, ""],
+            ["DOPPLER FETAL", "Consumibles para Urología", 450, ""],
+            ["Dornia - Triángulo 1.9Fr", "", 2500, ""],
+            ["Dornia - Globo 2.2Fr", "", 2500, ""],
+            ["Dornia - Globo 1.8Fr", "", 2500, ""],
+            ["Dornia - Globo 3.0Fr", "", 2500, ""],
+            ["Dornia - Triángulo 1.7Fr", "", 2500, ""],
+            ["Dornia - Globo 1.5Fr", "", 2500, ""],
+            ["ELECTROCARDIOGRAMA DE 6 CANALES", "Consumibles para Urología", 6000, ""],
+            ["Electrodo de RF para UBE", "Consumibles para Urología", 1700, ""],
+            ["ENDOTRAINER", "Consumibles para Urología", 2500, ""],
+            ["Envío al Hospital San Juan de Dios ", "Servicios", 25, ""],
+            ["EQUIPAMIENTO MÉDICO", "Consumibles para Urología", 30515, ""],
+            ["Equipo de Energía Avanzada Ultrasónica Saints Sages", "Cirugia Laparoscopica", 80000, ""],
+            ["EQUIPO DE ENERGÍA AVANZADA ULTRASÓNICO PORTATIL (SAINTS SAGES) - Bisturí de tijera Estacionario", "Cirugia Laparoscopica", 80000, ""],
+            ["EQUIPO DE ENERGÍA AVANZADA ULTRASÓNICO PORTATIL (SAINTS SAGES) - Bisturí ultrasónico Estacionario", "Cirugia Laparoscopica", 80000, ""],
+            ["EQUIPO DE ENERGÍA AVANZADA ULTRASÓNICO PORTATIL (SAINTS SAGES) - Estacionario Bisturí integrado ultrasónico", "Cirugia Laparoscopica", 80000, ""],
+            ["EQUIPO DE ENERGÍA AVANZADA ULTRASÓNICO PORTATIL (SAINTS SAGES) - Portátil Pinza bipolar", "Cirugia Laparoscopica", 80000, ""],
+            ["EQUIPO DE ENERGÍA AVANZADA ULTRASÓNICO PORTATIL (SAINTS SAGES) - Bisturí ultrasónico Portátil", "Cirugia Laparoscopica", 80000, ""],
+            ["EQUIPO DE ENERGÍA AVANZADA ULTRASÓNICO PORTATIL (SAINTS SAGES) - Bisturí de tijera Portátil", "Cirugia Laparoscopica", 80000, ""],
+            ["EQUIPO DE ENERGÍA AVANZADA ULTRASÓNICO PORTATIL (SAINTS SAGES) - Estacionario Pinza bipolar", "Cirugia Laparoscopica", 80000, ""],
+            ["EQUIPO DE ENERGÍA AVANZADA ULTRASÓNICO PORTATIL (SAINTS SAGES) - Portátil Bisturí integrado ultrasónico", "Cirugia Laparoscopica", 80000, ""],
+            ["ESFIGMO  MANUAL", "Consumibles para Urología", 280, ""],
+            ["ESTETOSCOPIO", "Consumibles para Urología", 350, ""],
+            ["Extensión de trocar 10.5mm", "Consumibles para Cirugia Laparoscopica", 700, ""],
+            ["Fibra Óptica de Luz LED", "Consumibles para Cirugia Laparoscopica", 2500, ""],
+            ["GRADILLA DOS PELDAÑOS", "Consumibles para Urología", 540, ""],
+            ["GUIA DE ZEBRA", "Consumibles para Urología", 250, ""],
+            ["GUIA ZEBRA", "Consumibles para Urología", 250, ""],
+            ["HAMPER ROPA SUCIA", "Consumibles para Urología", 2200, ""],
+            ["Hook", "Cirugia Laparoscopica", 500, ""],
+            ["Hook de Pedal Con Gancho", "", 528, ""],
+            ["Hook para lápiz de Bovie", "", 740, ""],
+            ["LÁMPARA CUELLO DE GANZO", "Consumibles para Urología", 1500, ""],
+            ["LÁMPARA DE EXAMEN CON PEDESTAL", "Consumibles para Urología", 1500, ""],
+            ["Laparoscopio 10mm 30 grados", "Cirugia Laparoscopica", 14620, ""],
+            ["Lente Frontal Módulo Laser", "Consumibles para Cirugia Laparoscopica", 1800, ""],
+            ["Manipulador Uterino", "Consumibles para Ginecología", 4060, ""],
+            ["Mano de Obra ", "Servicios", 4500, "Mantenimiento Mayor"],
+            ["MANÓMETRO DE OXÍGENO", "Consumibles para Urología", 240, ""],
+            ["MÁQUINA DE ANESTESIA PORTATIL", "Consumibles para Urología", 35000, ""],
+            ["MÁQUINA SELLADORA DE EMPAQUE MÉDICO", "Consumibles para Urología", 13900, ""],
+            ["Mesa de Acero Inoxidable Auxiliares", "Consumibles para Urología", 1000, ""],
+            ["Modulo Madre Pantalla Laser XP", "Servicios", 2000, ""],
+            ["MÓDULO TÉRMICO CON FOTOTERAPIA COMPLETO", "Consumibles para Urología", 23000, ""],
+            ["MONITOL FETAL", "Consumibles para Urología", 13500, ""],
+            ["MONITOR INTELIGENTE MULTIFUNCIONAL", "Consumibles para Urología", 11500, ""],
+            ["MORCELADOR ENDOUROLÓGICO", "Consumibles para Urología", 170000, "Qué incluye:\n* Unidad principal \n* Pedal de acción dos niveles \n* Pieza de mano oscilatoria\n* 2 Frascos de recolección \n* 2 Cuchillas oscilatorias \n* Bolsas recolectoras \n* Carro de translado"],
+            ["Morcelador Laparoscopico completo", "Consumibles para Urología", 240000, "Morcelador marca SIMAI "],
+            ["NEBULIZADOR", "Consumibles para Urología", 360, ""],
+            ["OTORRINOLARINGOSCOPIO PLÁSTICO", "Consumibles para Urología", 800, ""],
+            ["OTOSCOPIO RECARGABLE", "Consumibles para Urología", 0, ""],
+            ["OXIMETRO", "Consumibles para Urología", 200, ""],
+            ["Pantalla con Módulo", "Consumibles para Cirugia Laparoscopica", 8500, ""],
+            ["PARED PLOMADA", "Consumibles para Urología", 4500, ""],
+            ["PESA ADULTO PORTATIL", "Consumibles para Urología", 350, ""],
+            ["PESA PEDIÁTICA CON TALLIMETRO", "Consumibles para Urología", 600, ""],
+            ["PESAS DE ADULTO", "Consumibles para Urología", 1700, ""],
+            ["Pinza Babcock", "", 1200, ""],
+            ["PINZA CANASTA PARA CÁLCULOS UROLOGÍA", "Consumibles para Urología", 2500, ""],
+            ["PINZA DESCARTABLE VARIADA", "Consumibles para Urología", 300, ""],
+            ["Pinza Extractora de 5mm", "Cirugia Laparoscopica", 1500, ""],
+            ["PINZA GRASPER (5mm)", "", 1200, ""],
+            ["Pinza Hemo lock", "Consumibles para Cirugia Laparoscopica", 2500, ""],
+            ["Pinza Laparoscopia Grasper 5mm", "Cirugia Laparoscopica", 1500, ""],
+            ["Pinza Laparoscopica Bipolar", "Consumibles para Cirugia Laparoscopica", 2500, ""],
+            ["Pinza Laparoscopica Maryland 5mm", "Cirugia Laparoscopica", 1500, ""],
+            ["PINZA SEMIRRÍGIDA PARA URETEROSCOPIO", "Consumibles para Urología", 4000, ""],
+            ["Portaguajas Laparoscopico 5mm Curvo Con Mango Recto", "Cirugia Laparoscopica", 1700, ""],
+            ["Reducidor de trocar de 10mm a 5mm", "Cirugia Laparoscopica", 500, ""],
+            ["REDUCIDOR LAPAROSCÓPICO (10mm a 5mm)", "Consumibles para Urología", 350, ""],
+            ["REEMPLAZO DEL LENTE INTERNO DEL CABEZAL", "Servicios", 1500, ""],
+            ["Renta de Equipo Endourológico Ureterorrenoscopio Flexible", "Servicios", 3500, ""],
+            ["Renta Torre Videocirugia HD 32\"", "Servicios", 90000, "Renta cuatrimestral de Torre HD 32\""],
+            ["Rentad e Equipo Endourológico Laser de Holmio", "Servicios", 3500, ""],
+            ["SAINTS SAGES SCISSORS", "Consumibles para Urología", 5000, ""],
+            ["SAINTS SAGES ULTRASONIC SURGERY", "Consumibles para Urología", 5000, ""],
+            ["Set Básico Instrumental UBE", "Cirugia de Columna", 39000, "Set Endoscopio\n1. Endoscopio UBE 30 grados\n2. Vaina de acceso 6 mm x 0.5 de grosor 120, 30 grados\n3. Obturador 4 mm x 130 mm"],
+            ["SET DE 3 MESAS AUXILIARES", "Consumibles para Urología", 2500, ""],
+            ["Set de Aspiración Laparoscopica tubo de 5mm y 10mm", "Cirugia Laparoscopica", 1500, ""],
+            ["SET DE DILATADORES URETERALES", "Consumibles para Urología", 1000, ""],
+            ["SET DE DILATADORES URETERALES 2", "Consumibles para Urología", 1000, ""],
+            ["Set de Mantemiento Mayor ", "Servicios", 7500, ""],
+            ["SET DE NEFROSTOMIA PARA PERCUTANEA CON VAINA DE SUCCIÓN", "Consumibles para Urología", 2500, ""],
+            ["SET DE NEFROSTOMIA PERCUTANEA - 14Fr", "Consumibles para Urología", 1000, ""],
+            ["SET DE NEFROSTOMIA PERCUTANEA - 18Fr", "Consumibles para Urología", 1000, ""],
+            ["SET DE NEFROSTOMIA PERCUTANEA - 16Fr", "Consumibles para Urología", 1000, ""],
+            ["SET DE NEFROSTOMIA PERCUTANEO (v2)", "Consumibles para Urología", 2000, ""],
+            ["SET OTOSCOPIO", "Consumibles para Urología", 1760, ""],
+            ["SIERRA CORTA YESO", "Consumibles para Urología", 0, ""],
+            ["SILLA CON RESPALDO", "Consumibles para Urología", 1250, ""],
+            ["SILLA DE DUCHA", "Consumibles para Urología", 410, ""],
+            ["SILLA DE ESPERA 3 ASIENTOS", "Consumibles para Urología", 1980, ""],
+            ["SILLA DE RUEDAS", "Consumibles para Urología", 1600, ""],
+            ["SILLA DE RUEDAS DE ALTO SOPORTE", "Consumibles para Urología", 3100, ""],
+            ["SILLA PARA INCONTINENCIA", "Consumibles para Urología", 80000, ""],
+            ["Sistema de Ablación RF Columnaq", "Cirugia de Columna", 59999, "Incluye:\n1. Unidad principal RF\n2. Pedal para Unidad\n3. Cable de Poder\n4. Dos Fusibles de respuesto\n5. Manual de Información"],
+            ["SISTEMA DE BOMBEO DE ACCION SIMPLE", "Consumibles para Urología", 1000, ""],
+            ["SISTEMA DE DESINFECCIÓN UV", "Consumibles para Urología", 2000, ""],
+            ["SISTEMA DE LLAMADO DE HABITACIONES", "Consumibles para Urología", 8900, ""],
+            ["Tijera intestinal curva", "", 1200, ""],
+            ["TIJERA INTESTINAL RECTA CON GARRA", "", 1200, ""],
+            ["Tijera Laparoscopica 5mm curva", "", 1500, ""],
+            ["TORRE DE VIDEOCIRUGÍA MODULAR - 32\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Unidad All-In-One \n* Mueble de translado \n* Set básico de instrumental"],
+            ["TORRE DE VIDEOCIRUGÍA MODULAR - 24\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Unidad All-In-One \n* Mueble de translado \n* Set básico de instrumental"],
+            ["TORRE DE VIDEOCIRUGÍA MODULAR - 27\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Unidad All-In-One \n* Mueble de translado \n* Set básico de instrumental"],
+            ["TORRE DE VIDEOCIRUGÍA MODULAR - 22\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Unidad All-In-One \n* Mueble de translado \n* Set básico de instrumental"],
+            ["TORRE PARA VIDEOCIRUGÍA 4K - 27\" Fuente de luz Independiente", "Cirugia Laparoscopica", 350000, "Componentes:\n* Monitor 4K\n* Procesador con cabezal 4K\n* Fuente de luz\n* Insuflador\n* Carro de translado\n* Set de instrumental reusable."],
+            ["TORRE PARA VIDEOCIRUGÍA 4K - Fuente de luz Incorporada 27\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Monitor 4K\n* Procesador con cabezal 4K\n* Fuente de luz\n* Insuflador\n* Carro de translado\n* Set de instrumental reusable."],
+            ["TORRE PARA VIDEOCIRUGÍA 4K - Fuente de luz Incorporada 50\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Monitor 4K\n* Procesador con cabezal 4K\n* Fuente de luz\n* Insuflador\n* Carro de translado\n* Set de instrumental reusable."],
+            ["TORRE PARA VIDEOCIRUGÍA 4K - Fuente de luz Incorporada 32\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Monitor 4K\n* Procesador con cabezal 4K\n* Fuente de luz\n* Insuflador\n* Carro de translado\n* Set de instrumental reusable."],
+            ["TORRE PARA VIDEOCIRUGÍA 4K - Fuente de luz Independiente 32\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Monitor 4K\n* Procesador con cabezal 4K\n* Fuente de luz\n* Insuflador\n* Carro de translado\n* Set de instrumental reusable."],
+            ["TORRE PARA VIDEOCIRUGÍA 4K - Fuente de luz Independiente 50\"", "Cirugia Laparoscopica", 350000, "Componentes:\n* Monitor 4K\n* Procesador con cabezal 4K\n* Fuente de luz\n* Insuflador\n* Carro de translado\n* Set de instrumental reusable."],
+            ["TORRE PARA VIDEOCIRUGÍA HD - 32\" Fuente de luz Independiente Chip 1.8", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - 50\" Fuente de luz Independiente Chip 1.8", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - 50\" Fuente de luz Incorporada Chip 1.3", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - 27\" Fuente de luz Independiente Chip 1.8", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - 50\" Fuente de luz Independiente Chip 1.3", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - Fuente de luz Incorporada 32\" Chip 1.8", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - 27\" Fuente de luz Independiente Chip 1.3", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - 27\" Fuente de luz Incorporada Chip 1.3", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - Fuente de luz Incorporada 27\" Chip 1.8", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - Fuente de luz Independiente 32\" Chip 1.3", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - Fuente de luz Incorporada 32\" Chip 1.3", "Cirugia Laparoscopica", 350000, ""],
+            ["TORRE PARA VIDEOCIRUGÍA HD - Fuente de luz Incorporada 50\" Chip 1.8", "Cirugia Laparoscopica", 350000, ""],
+            ["Trocar - 10mm", "", 840, ""],
+            ["Trocar - 5mm", "", 840, ""],
+            ["Trocar con Hassan", "", 2500, ""],
+            ["Trocar Laparoscopico Sistema SafeGuard 5mm", "Cirugia Laparoscopica", 2000, ""],
+            ["Trocar magnético Sistema SafeGuard 10mm", "Cirugia Laparoscopica", 2000, ""],
+            ["Trocar Reusable, 10.5*95mm", "Consumibles para Cirugia Laparoscopica", 1840, ""],
+            ["Unidad de Procesamiento de Imagen Laparoscopica", "Consumibles para Urología", 35000, "Precio desde Q.35,000\nUnidad de 15¨ a 32¨"],
+            ["Unidad de procesamiento HD con fuente de luz incorporada", "Cirugia Laparoscopica", 105000, "Unidad de procesamiento HD\n1. Unidad de procesamiento de imagen \n2. Fuente de luz LED 50,000 Hrs.\n3. Cámara HD de 1 chip CMOS\n4. Cable de fibra óptica."],
+            ["UNIDAD DE VIDEO ENDOSCOPICA YKD-9100H", "Consumibles para Urología", 65000, ""],
+            ["Unidad Electroquirurgica 2 en 1", "Consumibles para Urología", 90000, ""],
+            ["Unidad Modular Estacionaria 32\" 4K", "Cirugia Laparoscopica", 300000, "Incluye:\n1. Unidad Videoenodoscopica 32\" 4K\n2. Insuflador de 30 litros con sistema de evacuación de humo\n3. Electrocauterio de 150 W\n4. Set de Instrumental Laparoscopico\n5. Carro de traslado."],
+            ["Unidad Modular Videoendoscopica HD 24\"", "Consumibles para Urología", 130000, "Incluye:\n1. Unidad Videoendoscopica 24\" HD      3. Carro de traslado\n1.1 Cámara videoendoscopica HD\n1.2 Fuente de Luz incorporada\n1.3 Fibra Óptica.\n2. Insuflador 30 litros con Evacuación de humo."],
+            ["UNIDAD VIDEOENDOSCÓPICA - 19\"", "Cirugia Laparoscopica", 98000, ""],
+            ["UNIDAD VIDEOENDOSCÓPICA - 32\"", "Cirugia Laparoscopica", 98000, ""],
+            ["UNIDAD VIDEOENDOSCÓPICA - 15\"", "Cirugia Laparoscopica", 98000, ""],
+            ["UNIDAD VIDEOENDOSCÓPICA - 27\"", "Cirugia Laparoscopica", 98000, ""],
+            ["UNIDAD VIDEOENDOSCÓPICA - 24\"", "Cirugia Laparoscopica", 98000, ""],
+            ["UNIDAD VIDEOENDOSCÓPICA - 22\"", "Cirugia Laparoscopica", 98000, ""],
+            ["Unidad Videoendoscopica 22 pulgadas UHD", "Cirugia Laparoscopica", 75000, ""],
+            ["URETERAL STENT SIN GUIA", "Consumibles para Urología", 300, ""],
+            ["Uretero flexible Descartable Fr 7.5", "Consumibles para Urología", 10000, "Tubo de insercion 7.5 Fr\nCanal de trabajo 3.6 Fr "],
+            ["URETERORENO FLEXIBLE DIGITAL", "Consumibles para Urología", 8000, ""],
+            ["Ureterorrenoscopio Flexible 8.4 Descartable", "Consumibles para Urología", 8500, ""],
+            ["Ureteroscopio Descartable", "Consumibles para Urología", 8500, "Ureteroscopio flexible.\nMarca Seesheen 8.4 Fr, con sistema de rotación de 120 grados, sistema de bloqueo de deflexión "],
+            ["Vaina de acceso uréteral con recolección por succión - 12Fr/45cm", "Consumibles para Urología", 1500, ""],
+            ["Vaina de acceso uréteral con recolección por succión - 12Fr/35cm", "Consumibles para Urología", 1500, ""],
+            ["Vaina de acceso uréteral con recolección por succión - 10Fr/35cm", "Consumibles para Urología", 1500, ""],
+            ["Vaina de acceso uréteral con recolección por succión - 11Fr/45cm", "Consumibles para Urología", 1500, ""],
+            ["Vaina de acceso uréteral con recolección por succión - 10Fr/45Cm", "Consumibles para Urología", 1500, ""],
+            ["VENTILADOR MECÁNICO", "Consumibles para Urología", 120, ""],
+            ["Videocolposcopio Digital HD ", "Consumibles para Ginecología", 18000, "Incluye:\n1. Pantalla de 10\"\n2. Colposcopio \n3. Carro de traslado"],
+            ["VIDEOLARINGOSCOPIO REUSABLE", "Consumibles para Urología", 18000, ""]
+        ];
+
+        const INITIAL_PRODUCTS = rawProductsData.map((item, index) => {
+            return {
+                id: String(index + 1),
+                code: 'JEY-' + String(index + 1).padStart(3, '0'),
+                name: item[0],
+                category: item[1] || 'Otros',
+                price: item[2],
+                desc: item[3],
+                image: '' 
+            };
+        });
+
+        // --- ESTADOS GLOBALES ---
+        let products = [];
+        let cart = [];
+        let viewMode = 'admin'; 
+        let activeCategory = 'Todos';
+        let searchQuery = '';
+        let productModalInstance;
+
+        // --- INICIALIZACIÓN Y LOGICA DE LOGIN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedProducts = localStorage.getItem('jeymed_products');
+            products = savedProducts ? JSON.parse(savedProducts) : INITIAL_PRODUCTS;
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const splashScreen = document.getElementById('pre-login-splash');
+            const loginOverlay = document.getElementById('login-overlay');
+            const appContainer = document.getElementById('app-container');
+
+            // Lógica de Login / Splash Screen
+            if (urlParams.get('mode') === 'client') {
+                viewMode = 'client';
+                splashScreen.style.display = 'none';
+                appContainer.classList.remove('d-none');
+                updateUIMode();
+            } else {
+                viewMode = 'admin';
+                
+                setTimeout(() => {
+                    splashScreen.style.opacity = '0';
+                    setTimeout(() => {
+                        splashScreen.style.display = 'none';
+                        loginOverlay.classList.add('show');
+                    }, 500);
+                }, 1500);
+            }
+
+            // Manejo del formulario de Login
+            document.getElementById('login-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const user = document.getElementById('login-user').value;
+                const pass = document.getElementById('login-pass').value;
+
+                if (user === 'admin' && pass === 'admin2026') {
+                    loginOverlay.classList.remove('show');
+                    appContainer.classList.remove('d-none');
+                    updateUIMode();
+                } else {
+                    alert("Credenciales incorrectas. Intente nuevamente.");
+                }
+            });
+
+            productModalInstance = new bootstrap.Modal(document.getElementById('productModal'));
+
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase();
+                renderProducts();
+            });
+
+            // Lógica para comprimir foto
+            document.getElementById('productImageFile').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const imgObj = new Image();
+                        imgObj.src = event.target.result;
+                        imgObj.onload = function() {
+                            const canvas = document.createElement('canvas');
+                            const MAX_WIDTH = 800; 
+                            const MAX_HEIGHT = 800; 
+                            let width = imgObj.width;
+                            let height = imgObj.height;
+
+                            if (width > height) {
+                                if (width > MAX_WIDTH) {
+                                    height *= MAX_WIDTH / width;
+                                    width = MAX_WIDTH;
+                                }
+                            } else {
+                                if (height > MAX_HEIGHT) {
+                                    width *= MAX_HEIGHT / height;
+                                    height = MAX_HEIGHT;
+                                }
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(imgObj, 0, 0, width, height);
+
+                            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                            
+                            document.getElementById('productImageBase64').value = compressedBase64;
+                            document.getElementById('productImage').value = ''; 
+                            
+                            const imgPreview = document.getElementById('imagePreview');
+                            imgPreview.src = compressedBase64;
+                            imgPreview.style.display = 'block';
+                            document.getElementById('imagePreviewText').style.display = 'none';
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Lógica para URL
+            document.getElementById('productImage').addEventListener('input', (e) => {
+                const img = document.getElementById('imagePreview');
+                const text = document.getElementById('imagePreviewText');
+                
+                if(e.target.value) {
+                    document.getElementById('productImageFile').value = '';
+                    document.getElementById('productImageBase64').value = '';
+                    
+                    img.src = e.target.value;
+                    img.style.display = 'block';
+                    text.style.display = 'none';
+                } else {
+                    const base64 = document.getElementById('productImageBase64').value;
+                    if(base64) {
+                        img.src = base64;
+                    } else {
+                        img.style.display = 'none';
+                        text.style.display = 'block';
+                    }
+                }
+            });
+
+            buildCategorySelect();
+            renderCategories();
+            renderProducts();
+        });
+
+        function updateUIMode() {
+            if (viewMode === 'admin') {
+                document.getElementById('adminControls').classList.remove('d-none');
+                document.getElementById('clientControls').classList.add('d-none');
+                document.getElementById('adminBadge').classList.remove('d-none');
+            } else {
+                document.getElementById('adminControls').classList.add('d-none');
+                document.getElementById('clientControls').classList.remove('d-none');
+                document.getElementById('adminBadge').classList.add('d-none');
+            }
+            renderProducts();
+        }
+
+        function renderCategories() {
+            const createCategoryHTML = () => CATEGORIES.map(cat => `
+                <button onclick="setCategory('${cat}')" class="category-btn ${activeCategory === cat ? 'active' : ''}">
+                    ${cat}
+                </button>
+            `).join('');
+
+            document.getElementById('categoryListDesktop').innerHTML = createCategoryHTML();
+            document.getElementById('categoryListMobile').innerHTML = createCategoryHTML();
+            document.getElementById('activeCategoryTitle').innerText = activeCategory;
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            renderCategories();
+            renderProducts();
+            
+            const offcanvasEl = document.getElementById('mobileSidebar');
+            const offcanvas = bootstrap.Offcanvas.getInstance(offcanvasEl);
+            if(offcanvas) offcanvas.hide();
+        }
+
+        function buildCategorySelect() {
+            const select = document.getElementById('productCategory');
+            select.innerHTML = CATEGORIES.filter(c => c !== 'Todos').map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('productGrid');
+            const emptyState = document.getElementById('emptyState');
+            const countLabel = document.getElementById('productCount');
+            
+            const filtered = products.filter(p => {
+                const matchCat = activeCategory === 'Todos' || p.category === activeCategory;
+                const matchSearch = p.name.toLowerCase().includes(searchQuery) || p.code.toLowerCase().includes(searchQuery);
+                return matchCat && matchSearch;
+            });
+
+            countLabel.innerText = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('d-none');
+                return;
+            }
+
+            emptyState.classList.add('d-none');
+
+            grid.innerHTML = filtered.map(p => {
+                const adminEvents = viewMode === 'admin' ? `onclick="editProduct('${p.id}')"` : '';
+                const pointerClass = viewMode === 'admin' ? 'cursor-pointer' : '';
+                const fallbackImg = "this.src='https://placehold.co/400x300/e2e8f0/64748b?text=Sin+Imagen'";
+
+                return `
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+                    <div class="product-card">
+                        <div class="product-img-container ${pointerClass}" ${adminEvents}>
+                            <img src="${p.image || 'https://placehold.co/400x300/e2e8f0/64748b?text=Sin+Imagen'}" alt="${p.name}" class="product-img" onerror="${fallbackImg}">
+                            ${viewMode === 'admin' ? `<div class="badge-code">${p.code}</div>` : ''}
+                        </div>
+                        <div class="product-body">
+                            <div class="small text-primary-custom fw-semibold mb-1 text-truncate">${p.category}</div>
+                            <h6 class="fw-bold text-dark mb-2 line-clamp-2 ${pointerClass}" ${adminEvents}>${p.name}</h6>
+                            <p class="text-secondary small line-clamp-2 mb-3" style="white-space: pre-line;">${p.desc || ''}</p>
+                            
+                            <div class="mt-auto pt-3 border-top border-light-subtle d-flex justify-content-between align-items-end">
+                                ${viewMode === 'admin' ? `
+                                    <div>
+                                        <small class="text-secondary d-block">Precio</small>
+                                        <span class="fs-5 fw-bold text-dark">Q ${parseFloat(p.price).toLocaleString()}</span>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary border-0" onclick="editProduct('${p.id}')"><i class="bi bi-pencil"></i></button>
+                                ` : `
+                                    <button class="btn btn-primary-custom w-100 d-flex justify-content-center align-items-center gap-2" onclick="addToCart('${p.id}')">
+                                        <i class="bi bi-cart-plus"></i> Cotizar
+                                    </button>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function openProductModal() {
+            document.getElementById('productForm').reset();
+            document.getElementById('productId').value = '';
+            document.getElementById('productModalTitle').innerHTML = '<i class="bi bi-box me-2 text-primary-custom"></i> Agregar Producto';
+            document.getElementById('btnDeleteProduct').classList.add('d-none');
+            
+            document.getElementById('productImageFile').value = '';
+            document.getElementById('productImageBase64').value = '';
+            document.getElementById('imagePreview').style.display = 'none';
+            document.getElementById('imagePreviewText').style.display = 'block';
+
+            productModalInstance.show();
+        }
+
+        function editProduct(id) {
+            if (viewMode !== 'admin') return;
+            
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+
+            document.getElementById('productId').value = product.id;
+            document.getElementById('productName').value = product.name;
+            document.getElementById('productCode').value = product.code;
+            document.getElementById('productPrice').value = product.price;
+            document.getElementById('productCategory').value = product.category;
+            document.getElementById('productDesc').value = product.desc;
+
+            document.getElementById('productImageFile').value = '';
+
+            if (product.image && product.image.startsWith('data:image')) {
+                document.getElementById('productImageBase64').value = product.image;
+                document.getElementById('productImage').value = '';
+            } else {
+                document.getElementById('productImageBase64').value = '';
+                document.getElementById('productImage').value = product.image || '';
+            }
+
+            const imgPreview = document.getElementById('imagePreview');
+            const txtPreview = document.getElementById('imagePreviewText');
+            if (product.image) {
+                imgPreview.src = product.image;
+                imgPreview.style.display = 'block';
+                txtPreview.style.display = 'none';
+            } else {
+                imgPreview.style.display = 'none';
+                txtPreview.style.display = 'block';
+            }
+
+            document.getElementById('productModalTitle').innerHTML = '<i class="bi bi-pencil-square me-2 text-primary-custom"></i> Editar Producto';
+            document.getElementById('btnDeleteProduct').classList.remove('d-none');
+
+            productModalInstance.show();
+        }
+
+        function saveProduct() {
+            const form = document.getElementById('productForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const base64Img = document.getElementById('productImageBase64').value;
+            const urlImg = document.getElementById('productImage').value;
+            const finalImage = base64Img ? base64Img : urlImg;
+
+            const id = document.getElementById('productId').value;
+            const newProductData = {
+                name: document.getElementById('productName').value,
+                code: document.getElementById('productCode').value,
+                price: parseFloat(document.getElementById('productPrice').value) || 0,
+                category: document.getElementById('productCategory').value,
+                image: finalImage,
+                desc: document.getElementById('productDesc').value,
+            };
+
+            if (id) {
+                const index = products.findIndex(p => p.id === id);
+                if (index > -1) {
+                    products[index] = { ...products[index], ...newProductData };
+                }
+            } else {
+                products.push({
+                    id: Date.now().toString(),
+                    ...newProductData
+                });
+            }
+
+            persistProducts();
+            renderProducts();
+            productModalInstance.hide();
+        }
+
+        function deleteProduct() {
+            const id = document.getElementById('productId').value;
+            if (confirm('¿Estás seguro de eliminar este producto?')) {
+                products = products.filter(p => p.id !== id);
+                persistProducts();
+                renderProducts();
+                productModalInstance.hide();
+            }
+        }
+
+        function persistProducts() {
+            try {
+                localStorage.setItem('jeymed_products', JSON.stringify(products));
+            } catch (e) {
+                if (e.name === 'QuotaExceededError') {
+                    alert('¡Atención! La memoria local del navegador está llena. Intenta borrar algunos productos o usar enlaces (URL) en lugar de subir archivos.');
+                }
+            }
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existingItem = cart.find(item => item.product.id === productId);
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ product: product, quantity: 1 });
+            }
+
+            updateCartUI();
+            
+            const badge = document.getElementById('cartBadge');
+            badge.classList.add('p-2');
+            setTimeout(() => badge.classList.remove('p-2'), 200);
+        }
+
+        function updateCartQty(productId, delta) {
+            const itemIndex = cart.findIndex(item => item.product.id === productId);
+            if (itemIndex > -1) {
+                cart[itemIndex].quantity += delta;
+                if (cart[itemIndex].quantity <= 0) {
+                    cart.splice(itemIndex, 1);
+                }
+            }
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const badge = document.getElementById('cartBadge');
+            if (totalItems > 0) {
+                badge.innerText = totalItems;
+                badge.classList.remove('d-none');
+            } else {
+                badge.classList.add('d-none');
+            }
+
+            const cartBody = document.getElementById('cartBody');
+            if (cart.length === 0) {
+                cartBody.innerHTML = '<div class="p-4 text-center text-secondary">No has agregado productos para cotizar.</div>';
+                return;
+            }
+
+            cartBody.innerHTML = cart.map(item => `
+                <div class="d-flex p-3 border-bottom border-light-subtle align-items-center bg-white">
+                    <img src="${item.product.image || 'https://placehold.co/100x100'}" class="rounded bg-light border" style="width: 50px; height: 50px; object-fit: cover;" onerror="this.src='https://placehold.co/100'">
+                    <div class="ms-3 flex-grow-1">
+                        <h6 class="mb-0 text-dark small fw-bold line-clamp-2">${item.product.name}</h6>
+                        <small class="text-secondary font-monospace">${item.product.code}</small>
+                    </div>
+                    <div class="d-flex align-items-center ms-2 bg-light border rounded-pill px-2 py-1">
+                        <button class="btn btn-sm text-dark p-0 px-1" onclick="updateCartQty('${item.product.id}', -1)"><i class="bi bi-dash"></i></button>
+                        <span class="mx-2 small fw-bold text-dark">${item.quantity}</span>
+                        <button class="btn btn-sm text-dark p-0 px-1" onclick="updateCartQty('${item.product.id}', 1)"><i class="bi bi-plus"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function sendWhatsAppOrder() {
+            if (cart.length === 0) {
+                alert("Agrega productos antes de solicitar una cotización.");
+                return;
+            }
+
+            let text = "Hola JeyMed, me gustaría solicitar una cotización de los siguientes productos:%0A%0A";
+            
+            cart.forEach(item => {
+                text += `▪️ *${item.quantity}x* ${item.product.name}`;
+                if (item.product.code) text += ` _(Ref: ${item.product.code})_`;
+                text += `%0A`;
+            });
+
+            text += "%0A¡Muchas gracias!";
+
+            window.open(`https://wa.me/50254110303?text=${text}`, '_blank');
+        }
+
+       function copyClientLink() {
+            let baseUrl = window.location.href.split('?')[0];
+            const clientUrl = `${baseUrl}?mode=client`;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(clientUrl).then(() => {
+                    const btn = document.getElementById('copyBtn');
+                    const originalHtml = btn.innerHTML;
+                    btn.innerHTML = '<i class="bi bi-check2 text-success"></i> <span class="d-none d-lg-inline text-success">¡Copiado!</span>';
+                    btn.classList.add('border-success', 'text-success');
+                    setTimeout(() => {
+                        btn.innerHTML = originalHtml;
+                        btn.classList.remove('border-success', 'text-success');
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Error al copiar', err);
+                    alert('No se pudo copiar el enlace. La URL es: ' + clientUrl);
+                });
+            } else {
+                // Fallback por si lo corres en un entorno sin HTTPS
+                const textArea = document.createElement("textarea");
+                textArea.value = clientUrl;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    alert('¡Enlace de cliente copiado!');
+                } catch (err) {
+                    console.error('Error al copiar', err);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+    </script>
+</body>
+</html> 
